@@ -1,0 +1,3 @@
+-dontwarn org.bouncycastle.**
+-dontwarn kotlin.annotations.jvm.**
+-keep class com.flyfishxu.kadb.** { *; }
