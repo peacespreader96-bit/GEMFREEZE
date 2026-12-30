@@ -8,6 +8,7 @@ import com.afrozkhan.gemfreeze.core.TvConnectionState
 
 enum class AppFilter(val label: String) {
     SAFE_BLOAT("Safe Bloat"),
+    CAUTION("Caution"),
     ALL("All"),
     ACTIVE("Active"),
     FROZEN("Frozen"),
@@ -37,6 +38,7 @@ data class GemFreezeUiState(
             return apps.filter { item ->
                 val matchesFilter = when (activeFilter) {
                     AppFilter.SAFE_BLOAT -> item.tier == com.afrozkhan.gemfreeze.core.SafetyTier.SAFE_BLOAT
+                    AppFilter.CAUTION -> item.tier == com.afrozkhan.gemfreeze.core.SafetyTier.CAUTION
                     AppFilter.ALL -> true
                     AppFilter.ACTIVE -> !item.isFrozen
                     AppFilter.FROZEN -> item.isFrozen

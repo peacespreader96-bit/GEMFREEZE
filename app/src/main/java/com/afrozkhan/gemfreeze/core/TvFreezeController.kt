@@ -199,12 +199,26 @@ class TvFreezeController(
 
     private suspend fun freezeOne(pkg: String): PmActionOutcome {
         val res = adb.runShell("pm disable-user --user 0 $pkg")
-        return TvPackageParser.classifyPmResult(
+        val outcome = TvPackageParser.classifyPmResult(
             exitCode = res.exitCode,
             stdout = res.stdout,
             stderr = res.stderr,
             expectingDisable = true
         )
+        if (outcome is PmActionOutcome.OemProtected) {
+            val uninstallRes = adb.runShell("pm uninstall -k --user 0 $pkg")
+            val fallbackOutcome = TvPackageParser.classifyPmResult(
+                exitCode = uninstallRes.exitCode,
+                stdout = uninstallRes.stdout,
+                stderr = uninstallRes.stderr,
+                expectingDisable = true
+            )
+            if (fallbackOutcome is PmActionOutcome.Success) {
+                return PmActionOutcome.Success("Removed for user 0 (reversible)")
+            }
+            return fallbackOutcome
+        }
+        return outcome
     }
 
     private suspend fun unfreezeOne(item: TvAppItem): PmActionOutcome {

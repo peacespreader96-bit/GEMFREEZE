@@ -52,5 +52,9 @@ class TvPackageCatalogTest {
         assertEquals(SafetyTier.CAUTION, TvPackageCatalog.classify("com.mitv.tvhome.atv").tier)
         assertEquals(SafetyTier.CAUTION, TvPackageCatalog.classify("com.google.android.tvlauncher").tier)
         assertEquals(SafetyTier.CAUTION, TvPackageCatalog.classify("com.google.android.tungsten.setupwraith").tier)
+        assertEquals(SafetyTier.CAUTION, TvPackageCatalog.classify("com.android.vending").tier)
+        assertEquals(SafetyTier.CAUTION, TvPackageCatalog.classify("com.google.android.gms").tier)
+        assertEquals(SafetyTier.CAUTION, TvPackageCatalog.classify("com.google.android.gsf").tier)
+        assertEquals(SafetyTier.CAUTION, TvPackageCatalog.classify("com.mitv.tvhome").tier)
     }
 }
