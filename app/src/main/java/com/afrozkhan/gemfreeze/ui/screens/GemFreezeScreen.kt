@@ -173,6 +173,7 @@ fun GemFreezeScreen(viewModel: GemFreezeViewModel) {
                     onSearchChange = viewModel::onSearchChanged,
                     onFilterSelected = viewModel::onFilterSelected,
                     onSelectSafeBloat = viewModel::selectAllSafeBloat,
+                    onCleanCache = viewModel::cleanTvCache,
                     onSelectAllVisible = viewModel::selectAllVisible,
                     onClearSelection = viewModel::clearSelection,
                     onTogglePackage = viewModel::togglePackageSelection
@@ -376,6 +377,7 @@ private fun ConnectedPackageBrowser(
     onSearchChange: (String) -> Unit,
     onFilterSelected: (AppFilter) -> Unit,
     onSelectSafeBloat: () -> Unit,
+    onCleanCache: () -> Unit,
     onSelectAllVisible: () -> Unit,
     onClearSelection: () -> Unit,
     onTogglePackage: (TvAppItem) -> Unit
@@ -414,16 +416,25 @@ private fun ConnectedPackageBrowser(
     Spacer(modifier = Modifier.height(6.dp))
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FilledTonalButton(
             onClick = onSelectSafeBloat,
-            enabled = !state.batchProgress.running,
+            enabled = !state.batchProgress.running && !state.isCleaningCache,
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
         ) {
             Text("1-Tap Safe Bloat", fontSize = 12.sp)
+        }
+        FilledTonalButton(
+            onClick = onCleanCache,
+            enabled = !state.batchProgress.running && !state.isCleaningCache,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Text(if (state.isCleaningCache) "Cleaning..." else "Clean TV Cache", fontSize = 12.sp)
         }
         OutlinedButton(
             onClick = onSelectAllVisible,

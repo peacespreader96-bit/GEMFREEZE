@@ -14,8 +14,15 @@ import kotlinx.coroutines.withContext
 
 enum class BatchMode {
     FREEZE,
-    UNFREEZE
+    UNFREEZE,
+    CACHE_CLEAN
 }
+
+data class CacheCleanResult(
+    val freedKb: Long,
+    val availableAfterKb: Long?,
+    val summary: String
+)
 
 data class BatchLogEntry(
     val packageName: String,
@@ -136,6 +143,7 @@ class TvFreezeController(
                     val outcome = when (mode) {
                         BatchMode.FREEZE -> freezeOne(item.packageName)
                         BatchMode.UNFREEZE -> unfreezeOne(item)
+                        BatchMode.CACHE_CLEAN -> PmActionOutcome.Failed("Use cleanAllCaches()")
                     }
 
                     when (outcome) {
@@ -244,5 +252,44 @@ class TvFreezeController(
             stderr = enableRes.stderr,
             expectingDisable = false
         )
+    }
+
+    suspend fun cleanAllCaches(): Result<CacheCleanResult> = executionMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val beforeKb = TvPackageParser.parseDfAvailableKb(adb.runShell("df -k /data").stdout)
+
+            var trimRes = adb.runShell("pm trim-caches 999G")
+            if (!trimRes.isSuccess) {
+                trimRes = adb.runShell("pm trim-caches 999999999999")
+            }
+
+            if (!trimRes.isSuccess) {
+                val err = trimRes.stderr.ifBlank { trimRes.stdout }.ifBlank { "pm trim-caches failed (code ${trimRes.exitCode})" }
+                _logs.value = (listOf(
+                    BatchLogEntry("system.cache", "TV Cache Cleaner", BatchMode.CACHE_CLEAN, err, false)
+                ) + _logs.value).take(200)
+                return@withContext Result.failure(IllegalStateException(err))
+            }
+
+            val afterKb = TvPackageParser.parseDfAvailableKb(adb.runShell("df -k /data").stdout)
+            val freedKb = if (beforeKb != null && afterKb != null) {
+                (afterKb - beforeKb).coerceAtLeast(0L)
+            } else {
+                0L
+            }
+
+            val freeSuffix = afterKb?.let { " • ${TvPackageParser.formatStorageKb(it)} free on TV" }.orEmpty()
+            val summary = if (freedKb > 0L) {
+                "Freed ${TvPackageParser.formatStorageKb(freedKb)} cache$freeSuffix"
+            } else {
+                "All TV app caches trimmed$freeSuffix"
+            }
+
+            _logs.value = (listOf(
+                BatchLogEntry("system.cache", "TV Cache Cleaner", BatchMode.CACHE_CLEAN, summary, true)
+            ) + _logs.value).take(200)
+
+            Result.success(CacheCleanResult(freedKb = freedKb, availableAfterKb = afterKb, summary = summary))
+        }
     }
 }

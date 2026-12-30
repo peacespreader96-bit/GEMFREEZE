@@ -22,6 +22,7 @@ data class GemFreezeUiState(
     val isScanningLan: Boolean = false,
     val discoveredHosts: List<String> = emptyList(),
     val isRefreshingApps: Boolean = false,
+    val isCleaningCache: Boolean = false,
     val apps: List<TvAppItem> = emptyList(),
     val selectedPackages: Set<String> = emptySet(),
     val searchQuery: String = "",

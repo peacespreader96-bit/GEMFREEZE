@@ -115,4 +115,28 @@ object TvPackageParser {
             ?: "Command exited with code $exitCode"
         return PmActionOutcome.Failed(firstErr)
     }
+
+    fun parseDfAvailableKb(rawStdout: String): Long? {
+        if (rawStdout.isBlank()) return null
+        val lines = rawStdout.lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotBlank() && !it.startsWith("Filesystem", ignoreCase = true) }
+            .toList()
+        val dataLine = lines.lastOrNull() ?: return null
+        val cols = dataLine.split(Regex("\\s+"))
+        // Standard df -k output: Filesystem 1K-blocks Used Available Use% Mounted-on
+        if (cols.size >= 4) {
+            cols[3].toLongOrNull()?.let { return it }
+        }
+        return null
+    }
+
+    fun formatStorageKb(kb: Long): String {
+        val safe = kb.coerceAtLeast(0L)
+        return when {
+            safe >= 1024L * 1024L -> String.format(java.util.Locale.US, "%.2f GB", safe / (1024.0 * 1024.0))
+            safe >= 1024L -> String.format(java.util.Locale.US, "%.1f MB", safe / 1024.0)
+            else -> "$safe KB"
+        }
+    }
 }

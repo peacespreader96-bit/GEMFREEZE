@@ -43,4 +43,16 @@ class TvPackageParserTest {
         )
         assertTrue(res is PmActionOutcome.OemProtected)
     }
+
+    @Test
+    fun parsesDfAvailableKbAndFormatsStorage() {
+        val dfOut = """
+            Filesystem     1K-blocks    Used Available Use% Mounted on
+            /dev/block/dm-2  11520000 6200000   5320000  54% /data
+        """.trimIndent()
+        assertEquals(5320000L, TvPackageParser.parseDfAvailableKb(dfOut))
+        assertEquals("5.07 GB", TvPackageParser.formatStorageKb(5320000L))
+        assertEquals("256.0 MB", TvPackageParser.formatStorageKb(262144L))
+        assertEquals("512 KB", TvPackageParser.formatStorageKb(512L))
+    }
 }

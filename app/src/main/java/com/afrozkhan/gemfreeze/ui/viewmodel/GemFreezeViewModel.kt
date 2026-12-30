@@ -228,6 +228,22 @@ class GemFreezeViewModel(
         controller.cancelBatch()
     }
 
+    fun cleanTvCache() {
+        if (_uiState.value.connectionState !is TvConnectionState.Connected) return
+        if (_uiState.value.isCleaningCache || _uiState.value.batchProgress.running) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCleaningCache = true, statusBanner = "Trimming all TV app caches...") }
+            val res = controller.cleanAllCaches()
+            _uiState.update { state ->
+                val msg = res.fold(
+                    onSuccess = { it.summary },
+                    onFailure = { it.message ?: "Cache clean failed" }
+                )
+                state.copy(isCleaningCache = false, statusBanner = msg)
+            }
+        }
+    }
+
     fun clearLogs() {
         controller.clearLogs()
     }
